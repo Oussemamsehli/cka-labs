@@ -1,0 +1,23 @@
+# Checks every manifest on each push: YAML style (yamllint), then the Kubernetes schema
+# of the exam version (kubeconform, strict: unknown fields fail). Pinned Docker images.
+name: Validate manifests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: YAML lint
+        run: docker run --rm -v "$PWD:/repo" -w /repo cytopia/yamllint:1.26 .
+      - name: Kubernetes schema (v1.35)
+        run: >
+          docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/yannh/kubeconform:v0.7.0
+          -strict -summary -kubernetes-version 1.35.0
+          $(find . -name '*.yaml' -not -path './.github/*')
